@@ -10,7 +10,9 @@ const pool = mysql.createPool({
   waitForConnections: true,
   connectionLimit: 10,
   queueLimit: 0,
-  dateStrings: true
+  dateStrings: true,
+  // No Azure o MySQL exige conexão criptografada (SSL). No computador local não precisa.
+  ssl: process.env.DB_SSL === 'true' ? {} : undefined
 });
 
 module.exports = pool;
