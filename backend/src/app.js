@@ -1,4 +1,6 @@
 require('dotenv').config();
+const fs = require('fs');
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
 
@@ -25,6 +27,20 @@ app.use('/api/ingredients', ingredientsRoutes);
 app.use('/api/orders', ordersRoutes);
 app.use('/api/production', productionRoutes);
 app.use('/api/dashboard', dashboardRoutes);
+
+// Telas (frontend) no mesmo servidor da API.
+// No deploy, o GitHub Actions compila o React (npm run build) e copia o resultado
+// para backend/public. Se a pasta existir, o Express entrega as telas.
+// No computador local ela não existe: lá o frontend roda separado, na porta 3000.
+const frontendDir = process.env.FRONTEND_BUILD_DIR || path.join(__dirname, '..', 'public');
+if (fs.existsSync(path.join(frontendDir, 'index.html'))) {
+  app.use(express.static(frontendDir));
+  // Qualquer endereço que não seja da API (ex.: /clientes, /pedidos) devolve o index.html,
+  // e o React Router decide qual tela mostrar.
+  app.get(/^\/(?!api(\/|$)).*/, (req, res) => {
+    res.sendFile(path.join(frontendDir, 'index.html'));
+  });
+}
 
 app.use((req, res) => {
   res.status(404).json({ message: 'Rota não encontrada.' });

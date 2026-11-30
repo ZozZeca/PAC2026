@@ -1,0 +1,71 @@
+# Deploy do sistema no Azure App Service (um único servidor para a API e as telas).
+# Roda a cada push na main que mude o backend ou o frontend (ou quando clicamos em "Run workflow").
+# Antes de publicar, roda os testes dos dois: se algum falhar, NADA é publicado.
+name: Deploy no Azure
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - 'frontend/**'
+      - '.github/workflows/deploy.yml'
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: Testar e publicar o sistema
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      # ---------- backend ----------
+      - name: Backend - instalar dependências
+        working-directory: backend
+        run: npm ci
+
+      - name: Backend - rodar os testes (se falhar, não publica)
+        working-directory: backend
+        run: npm test
+
+      # ---------- frontend ----------
+      - name: Frontend - instalar dependências
+        working-directory: frontend
+        run: npm ci
+
+      - name: Frontend - rodar os testes (se falhar, não publica)
+        working-directory: frontend
+        run: npm test
+
+      - name: Frontend - compilar as telas
+        working-directory: frontend
+        # online, as telas e a API ficam no mesmo endereço, então a API é só "/api"
+        env:
+          REACT_APP_API_URL: /api
+        run: npm run build
+
+      - name: Copiar as telas para dentro do backend
+        run: |
+          rm -rf backend/public
+          cp -r frontend/build backend/public
+
+      # ---------- publicação ----------
+      - name: Remover pacotes que só servem para desenvolvimento
+        working-directory: backend
+        run: npm prune --omit=dev
+
+      - name: Publicar no Azure
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: marcia-atelier-api-jm
+          # "chave" de publicação, guardada como segredo no GitHub (nunca no código)
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          package: backend
