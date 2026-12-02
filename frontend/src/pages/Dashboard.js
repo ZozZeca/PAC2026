@@ -1,3 +1,4 @@
+// Tela inicial: resumo vindo de /api/dashboard (produção de hoje, próximos pedidos, faturamento).
 import React, { useEffect, useState } from 'react';
 import api from '../api/client';
 

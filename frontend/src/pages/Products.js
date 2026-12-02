@@ -1,3 +1,4 @@
+// Tela de produtos: formulário com preço, antecedência e a receita (lista de ingredientes).
 import React, { useEffect, useState } from 'react';
 import api from '../api/client';
 

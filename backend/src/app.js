@@ -1,3 +1,5 @@
+// Monta a aplicação Express: lê o .env, liga CORS/JSON, registra as rotas da API,
+// entrega as telas (se existirem) e trata 404 e erros. Quem liga o servidor é o server.js.
 require('dotenv').config();
 const fs = require('fs');
 const path = require('path');
@@ -20,6 +22,7 @@ app.use(express.json());
 
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 
+// Rotas da API: cada endereço /api/... vai para o arquivo de rotas correspondente.
 app.use('/api/auth', authRoutes);
 app.use('/api/clients', clientsRoutes);
 app.use('/api/products', productsRoutes);

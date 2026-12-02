@@ -1,3 +1,5 @@
+// Rotas das telas. /login é aberta; todas as outras ficam dentro do PrivateRoute
+// (só com login) e do Layout (menu lateral).
 import React from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';

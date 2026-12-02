@@ -1,3 +1,4 @@
+// Cria um usuário de login. Uso: npm run create-admin -- "Nome" email@exemplo.com senha
 const bcrypt = require('bcryptjs');
 const pool = require('../config/db');
 

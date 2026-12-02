@@ -1,3 +1,4 @@
+// Moldura das telas: menu lateral (links e botão Sair) + o conteúdo da página.
 import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';

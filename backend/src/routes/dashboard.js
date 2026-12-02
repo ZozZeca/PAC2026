@@ -1,3 +1,5 @@
+// Rota do Dashboard (/api/dashboard): produção de hoje, próximos pedidos e
+// faturamento estimado (pedidos futuros e mês atual), ignorando os cancelados.
 const express = require('express');
 const pool = require('../config/db');
 const authMiddleware = require('../middleware/auth');

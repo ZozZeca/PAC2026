@@ -1,3 +1,4 @@
+// Tela de pedidos: formulário com cliente, data, status e itens, e a lista de pedidos.
 import React, { useEffect, useState } from 'react';
 import api from '../api/client';
 

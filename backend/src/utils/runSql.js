@@ -1,3 +1,4 @@
+// Cria o banco e as tabelas (sql/schema.sql) e os dados iniciais (sql/seed.sql). Uso: npm run seed
 const fs = require('fs');
 const path = require('path');
 const mysql = require('mysql2/promise');

@@ -1,3 +1,5 @@
+// Rotas de ingredientes (/api/ingredients): listar, criar, editar e remover.
+// O estoque (stock_quantity) é usado no cálculo do que falta comprar.
 const express = require('express');
 const pool = require('../config/db');
 const authMiddleware = require('../middleware/auth');

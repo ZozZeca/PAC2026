@@ -1,3 +1,5 @@
+// Rotas de pedidos (/api/orders): listar (com filtros de data e status), ver um,
+// criar, editar e remover. Criar/editar gravam o pedido e os itens numa TRANSAÇÃO.
 const express = require('express');
 const pool = require('../config/db');
 const authMiddleware = require('../middleware/auth');
@@ -20,6 +22,7 @@ async function getOrderItems(orderId) {
 router.get('/', async (req, res, next) => {
   try {
     const { start_date, end_date, status } = req.query;
+    // lista os pedidos com o nome do cliente e o valor total calculado pelos itens
     let sql = `SELECT o.*, c.name AS client_name, c.phone AS client_phone,
                  (SELECT COALESCE(SUM(oi.quantity * oi.unit_price), 0) FROM order_items oi WHERE oi.order_id = o.id) AS total_value
                FROM orders o
@@ -71,6 +74,7 @@ router.post('/', async (req, res, next) => {
   const connection = await pool.getConnection();
   try {
     const { client_id, delivery_date, status, notes, items } = req.body;
+    // transação: daqui até o commit, ou grava tudo ou não grava nada
     await connection.beginTransaction();
     const [result] = await connection.query(
       'INSERT INTO orders (client_id, delivery_date, status, notes) VALUES (?, ?, ?, ?)',
@@ -81,6 +85,7 @@ router.post('/', async (req, res, next) => {
     for (const item of items) {
       if (!item.product_id || !item.quantity) continue;
       const [[product]] = await connection.query('SELECT price FROM products WHERE id = ?', [item.product_id]);
+      // se o preço não veio no pedido, usa o preço cadastrado do produto
       const unitPrice = item.unit_price != null ? item.unit_price : (product ? product.price : 0);
       await connection.query(
         'INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES (?, ?, ?, ?)',
@@ -88,13 +93,16 @@ router.post('/', async (req, res, next) => {
       );
     }
 
+    // deu tudo certo: confirma as gravações
     await connection.commit();
     const orderItems = await getOrderItems(orderId);
     res.status(201).json({ id: orderId, client_id, delivery_date, status: status || 'pendente', notes, items: orderItems });
   } catch (err) {
+    // deu erro no meio: desfaz tudo
     await connection.rollback();
     next(err); // o tratador de erros central (middleware/errorHandler.js) responde
   } finally {
+    // sempre devolve a conexão ao pool
     connection.release();
   }
 });
@@ -109,6 +117,7 @@ router.put('/:id', async (req, res, next) => {
     const orderId = req.params.id;
     const { client_id, delivery_date, status, notes, items } = req.body;
 
+    // transação: daqui até o commit, ou grava tudo ou não grava nada
     await connection.beginTransaction();
     await connection.query(
       'UPDATE orders SET client_id = ?, delivery_date = ?, status = ?, notes = ? WHERE id = ?',
@@ -116,10 +125,12 @@ router.put('/:id', async (req, res, next) => {
     );
 
     if (Array.isArray(items)) {
+      // na edição, apaga os itens antigos e grava os novos
       await connection.query('DELETE FROM order_items WHERE order_id = ?', [orderId]);
       for (const item of items) {
         if (!item.product_id || !item.quantity) continue;
         const [[product]] = await connection.query('SELECT price FROM products WHERE id = ?', [item.product_id]);
+        // se o preço não veio no pedido, usa o preço cadastrado do produto
         const unitPrice = item.unit_price != null ? item.unit_price : (product ? product.price : 0);
         await connection.query(
           'INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES (?, ?, ?, ?)',
@@ -128,13 +139,16 @@ router.put('/:id', async (req, res, next) => {
       }
     }
 
+    // deu tudo certo: confirma as gravações
     await connection.commit();
     const orderItems = await getOrderItems(orderId);
     res.json({ id: Number(orderId), client_id, delivery_date, status, notes, items: orderItems });
   } catch (err) {
+    // deu erro no meio: desfaz tudo
     await connection.rollback();
     next(err); // o tratador de erros central (middleware/errorHandler.js) responde
   } finally {
+    // sempre devolve a conexão ao pool
     connection.release();
   }
 });

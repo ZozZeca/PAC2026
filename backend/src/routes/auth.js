@@ -1,3 +1,4 @@
+// Rota de login (POST /api/auth/login): confere email e senha e devolve um token JWT.
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
@@ -22,11 +23,13 @@ router.post('/login', async (req, res, next) => {
       return res.status(401).json({ message: 'Credenciais inválidas.' });
     }
 
+    // compara a senha digitada com o hash guardado (a senha nunca fica salva)
     const valid = await bcrypt.compare(password, user.password_hash);
     if (!valid) {
       return res.status(401).json({ message: 'Credenciais inválidas.' });
     }
 
+    // cria o token assinado com o JWT_SECRET; ele expira em JWT_EXPIRES_IN (8h)
     const token = jwt.sign(
       { id: user.id, name: user.name, email: user.email, role: user.role },
       process.env.JWT_SECRET,

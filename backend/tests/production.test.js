@@ -2,14 +2,15 @@
 // Essa função consulta o banco de dados. Para o teste não depender do MySQL,
 // trocamos o banco de verdade por um "banco de mentira" (mock).
 
-// 1) Avisa o Jest: quando alguém pedir '../src/config/db', entregue isto no lugar.
+// PASSO 1: troca o banco de verdade por um de mentira (mock).
+//    Quando alguém pedir '../src/config/db', o Jest entrega isto no lugar.
 //    jest.fn() é uma função falsa, e nós decidimos o que ela responde.
 jest.mock('../src/config/db', () => ({ query: jest.fn() }));
 
 const pool = require('../src/config/db'); // agora é o banco de mentira
 const { computeProductionForDate } = require('../src/utils/production');
 
-// 2) Monta o banco de mentira a partir de listas simples.
+// Função de apoio: monta o banco de mentira a partir de listas simples.
 //    Olhamos o texto do SQL para saber qual consulta está sendo feita.
 function prepararBanco({ produtos, pedidos, receitas }) {
   pool.query.mockImplementation(async (sql, params) => {
@@ -38,7 +39,7 @@ beforeEach(() => {
 
 describe('computeProductionForDate', () => {
   test('calcula a produção e o que falta no estoque', async () => {
-    // Cenário: bolo de morango precisa de 2 dias de antecedência.
+    // PASSO 2: monta o caso. 3 bolos de morango, que precisam de 2 dias de antecedência.
     // Entrega em 07/11 -> tem que ser produzido em 05/11.
     prepararBanco({
       produtos: [
@@ -55,9 +56,10 @@ describe('computeProductionForDate', () => {
       ]
     });
 
+    // PASSO 3: chama a função de verdade do sistema, para o dia 05/11
     const resultado = await computeProductionForDate('2026-11-05');
 
-    // O que produzir: 3 bolos, para entregar em 07/11
+    // PASSO 4: confere o resultado. Tem que mandar produzir 3 bolos, para entregar em 07/11
     expect(resultado.items).toEqual([
       { product_id: 1, product_name: 'Bolo de Morango', unit: 'unidade', delivery_date: '2026-11-07', total_quantity: 3 }
     ]);
@@ -74,6 +76,7 @@ describe('computeProductionForDate', () => {
   });
   
   test('soma o mesmo ingrediente quando dois produtos usam ele', async () => {
+    // Caso: o bolo e o brigadeiro usam o mesmo chocolate (mesmo ingredient_id: 20)
     prepararBanco({
       produtos: [
         { id: 1, name: 'Bolo de Chocolate', unit: 'unidade', production_lead_days: 1 },
@@ -91,6 +94,7 @@ describe('computeProductionForDate', () => {
 
     const resultado = await computeProductionForDate('2026-11-05');
 
+    // Chocolate: 2 x 0,4 + 1 x 1 = 1,8 kg, tem 1 kg -> faltam 0,8 kg
     const chocolate = resultado.ingredients.find((i) => i.name === 'Chocolate');
     expect(chocolate.quantity_needed).toBe(1.8);
     expect(chocolate.shortage).toBe(0.8);

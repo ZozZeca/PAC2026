@@ -1,3 +1,4 @@
+// Ponto de partida do frontend: desenha o App dentro da <div id="root"> do index.html.
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';

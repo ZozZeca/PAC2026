@@ -1,3 +1,4 @@
+// Tela de login: envia email e senha; se der certo vai para o Dashboard, se não mostra o erro.
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';

@@ -1,3 +1,5 @@
+// Rotas da Produção Diária (/api/production): devolvem o cálculo de utils/production.js
+// para uma data (?date=AAAA-MM-DD) ou para vários dias seguidos (/range).
 const express = require('express');
 const authMiddleware = require('../middleware/auth');
 const { computeProductionForDate, today, toDateString } = require('../utils/production');

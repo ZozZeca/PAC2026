@@ -1,3 +1,4 @@
+// Tela de clientes: busca, formulário (criar/editar) e tabela com Editar e Remover.
 import React, { useEffect, useState } from 'react';
 import api from '../api/client';
 
@@ -30,10 +31,12 @@ export default function Clients() {
       if (editingId) {
         await api.put(`/clients/${editingId}`, form);
       } else {
+        // PASSO 1: a tela envia os dados do formulário para a API
         await api.post('/clients', form);
       }
       setForm(emptyForm);
       setEditingId(null);
+      // PASSO 6: deu certo, então a tela atualiza a lista
       loadClients(search);
     } catch (err) {
       setError(err.response?.data?.message || 'Erro ao salvar cliente.');

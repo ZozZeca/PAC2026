@@ -1,3 +1,5 @@
+// Rotas de produtos (/api/products). Cada produto tem preço, unidade, antecedência
+// (production_lead_days) e uma receita (recipe_items). Criar/editar usam TRANSAÇÃO.
 const express = require('express');
 const pool = require('../config/db');
 const authMiddleware = require('../middleware/auth');
@@ -46,6 +48,7 @@ router.post('/', async (req, res, next) => {
   try {
     const { name, unit, price, production_lead_days, recipe } = req.body;
 
+    // transação: daqui até o commit, ou grava tudo ou não grava nada
     await connection.beginTransaction();
     const [result] = await connection.query(
       'INSERT INTO products (name, unit, price, production_lead_days) VALUES (?, ?, ?, ?)',
@@ -62,12 +65,15 @@ router.post('/', async (req, res, next) => {
       }
     }
 
+    // deu tudo certo: confirma as gravações
     await connection.commit();
     res.status(201).json({ id: productId, name, unit, price, production_lead_days });
   } catch (err) {
+    // deu erro no meio: desfaz tudo
     await connection.rollback();
     next(err); // o tratador de erros central (middleware/errorHandler.js) responde
   } finally {
+    // sempre devolve a conexão ao pool
     connection.release();
   }
 });
@@ -81,6 +87,7 @@ router.put('/:id', async (req, res, next) => {
     const { name, unit, price, production_lead_days, recipe } = req.body;
     const productId = req.params.id;
 
+    // transação: daqui até o commit, ou grava tudo ou não grava nada
     await connection.beginTransaction();
     await connection.query(
       'UPDATE products SET name = ?, unit = ?, price = ?, production_lead_days = ? WHERE id = ?',
@@ -88,6 +95,7 @@ router.put('/:id', async (req, res, next) => {
     );
 
     if (Array.isArray(recipe)) {
+      // na edição, apaga a receita antiga e grava a nova
       await connection.query('DELETE FROM recipe_items WHERE product_id = ?', [productId]);
       for (const item of recipe) {
         await connection.query(
@@ -97,12 +105,15 @@ router.put('/:id', async (req, res, next) => {
       }
     }
 
+    // deu tudo certo: confirma as gravações
     await connection.commit();
     res.json({ id: Number(productId), name, unit, price, production_lead_days });
   } catch (err) {
+    // deu erro no meio: desfaz tudo
     await connection.rollback();
     next(err); // o tratador de erros central (middleware/errorHandler.js) responde
   } finally {
+    // sempre devolve a conexão ao pool
     connection.release();
   }
 });

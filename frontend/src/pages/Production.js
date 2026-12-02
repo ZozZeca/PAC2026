@@ -1,3 +1,5 @@
+// Tela da Produção Diária: escolhe a data e mostra o que produzir e o que falta comprar
+// (linhas em destaque = ingrediente em falta). O cálculo é feito no backend.
 import React, { useEffect, useState } from 'react';
 import api from '../api/client';
 
